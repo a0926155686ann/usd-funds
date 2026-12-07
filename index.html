@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美元月配基金</title>
+<style>
+:root{--bg:#0b0d12;--hd:#161b24;--card:#11151c;--tx:#eef1f5;--mu:#8b95a5;--bd:#232935;--up:#ff4d4f;--dn:#22c55e;--ac:#3b9cf0;--warn:#f5a524;--pin:#17140a;--pinbd:#8a6a12;--hl:#141c28;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+/* 版面：上方（標題、搜尋、置頂、投信分頁、表頭）完全固定；只有下方列表有捲軸 */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.top-wrap{flex:none;scrollbar-gutter:stable;overflow:hidden}
+.scroller{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+.top{max-width:1240px;margin:0 auto;padding:14px 16px 0}
+h1{font-size:20px;margin:0}
+.meta{color:var(--mu);font-size:12px;margin-top:2px}
+.conds{color:var(--mu);font-size:12px;margin-top:6px}
+.conds b{color:#bfe6f5;font-weight:500}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}
+.bar input,.bar select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;min-width:0}
+.bar input{flex:2 1 220px}
+.bar select{flex:1 1 120px}
+.cnt{color:var(--mu);font-size:12px;align-self:center}
+
+/* 表頭＋置頂：黏在畫面頂端，不跟著列表捲 */
+.sticky{background:var(--bg);box-shadow:0 8px 12px -10px #000;position:relative;z-index:2}
+.sticky .in,.list{max-width:1240px;margin:0 auto;padding:0 16px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{background:var(--hd);color:var(--mu);font-weight:500;font-size:12px;text-align:right;padding:8px;white-space:nowrap;cursor:pointer;user-select:none}
+th.on{color:var(--tx)}
+th.on::after{content:attr(data-arrow);margin-left:3px;color:var(--ac)}
+th.l,td.l{text-align:left}
+td{padding:9px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap;vertical-align:middle}
+td.name{white-space:normal;font-weight:500}
+tbody tr:hover td{background:var(--hl)}
+/* 置頂：一排可左右滑的小卡片，高度固定 */
+.sec{font-size:13px;font-weight:700;padding:6px 0 3px;color:var(--tx)}
+.sec span{color:var(--mu);font-weight:400;font-size:12px;margin-left:6px}
+.sec.pinsec{color:var(--warn)}
+.sec:empty{display:none}
+.pc .m{font-size:11px;color:var(--mu)}
+/* 投信公司分頁：固定在上方，點選切換 */
+.row2{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
+.row2 .sec{flex:none;padding:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;background:var(--card);color:var(--mu);border:1px solid var(--bd);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tab span{font-size:11px;margin-left:4px;opacity:.8}
+.tab.on{background:#123a5c;color:#fff;border-color:var(--ac);font-weight:700}
+.tab:disabled{opacity:.35;cursor:default}
+.strip:empty{display:none}
+/* 置頂卡片：自動換行的格子，全部一次看到（電腦一排 4 張，手機一排 2 張） */
+.strip{padding:2px 0 8px}
+.ptab{table-layout:auto;border:1px solid #2e2710;border-radius:8px;overflow:hidden;border-collapse:separate;border-spacing:0}
+.ptab th{position:static;background:#211b09;color:#c9a64a;font-size:12px;padding:5px 10px;cursor:default}
+.ptab td{background:var(--pin);padding:5px 10px;font-size:13px;border-bottom:1px solid #2a2410}
+.ptab tr:last-child td{border-bottom:0}
+.ptab td.pn{font-weight:500;max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 3px 0 0 var(--warn)}
+.ptab td b{color:var(--warn)}
+.ptab .ds{display:none}
+.strip.off{display:none}
+.pt{cursor:pointer;user-select:none}
+.pt .tg{float:right;font-weight:400;font-size:12px;color:var(--mu);border:1px solid var(--bd);border-radius:999px;padding:0 10px}
+.pc{min-width:0;background:var(--pin);border:1px solid #2e2710;border-left:3px solid var(--warn);border-radius:8px;padding:6px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.pc:hover{border-color:var(--pinbd);border-left-color:var(--warn)}
+.pc .n{font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .g{display:grid;grid-template-columns:1.25fr 1fr 1fr .9fr;gap:2px 8px;font-size:13px;white-space:nowrap}
+.pc .g>div:last-child{text-align:right}
+.pc .y{display:none}
+.pc .g .k{display:block;font-size:10px;color:var(--mu);line-height:1.2}
+.pc .g b{font-size:15px;color:var(--warn)}
+tr.pin td{background:var(--pin)}
+tr.pin td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.flash td{animation:fl 1.6s ease-out}
+@keyframes fl{0%{background:#3a3010}100%{background:var(--pin)}}
+.star{color:var(--warn);margin-right:4px}
+tr.grp td{background:none;color:var(--ac);font-weight:700;text-align:left;padding:18px 8px 6px;border-bottom:1px solid #1f3a55}
+tr.grp td span{color:var(--mu);font-weight:400;font-size:12px;margin-left:8px}
+tr.grp:hover td{background:none}
+td.meta,td.det{display:none}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}.warn{color:var(--warn)}.sm{font-size:11px}
+.yl{font-weight:700}
+.rr{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--bd)}
+.rr5{color:#ff7875;border-color:#5c2626}.rr4{color:#ffa940;border-color:#5c3d1a}.rr3{color:#fadb14;border-color:#4f4a1a}.rr2,.rr1{color:#73d13d;border-color:#274f1a}
+.empty{color:var(--mu);text-align:center!important;padding:40px!important}
+footer{max-width:1240px;margin:0 auto;color:var(--mu);font-size:12px;padding:12px 16px 24px}
+footer b{color:var(--warn)}
+footer summary{cursor:pointer}
+
+/* 手機：行情列表 —— 名稱｜日漲跌幅｜配息率，點一下展開全部欄位 */
+@media (max-width:860px){
+  .top{padding:12px 12px 0}.sticky .in,.list{padding:0 12px}
+  .bar select{flex:1 1 30%}
+  table,thead,tbody,tr,td,th{display:block}
+  colgroup{display:none}
+  tr{display:grid;grid-template-columns:1fr 64px 64px;column-gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--bd)}
+  td,th{display:none;padding:0;border:0;background:none!important}
+  tr.hdr{padding:8px 4px;border:0;background:var(--hd);border-radius:8px 8px 0 0}
+  tr.hdr th[data-k="name"],tr.hdr th[data-k="chgPct"],tr.hdr th[data-k="yield"]{display:block}
+  td.name,td[data-c="chgPct"],td[data-c="yield"]{display:block}
+  td.name{grid-column:1;grid-row:1;font-size:15px;line-height:1.35}
+  td.meta{display:block;grid-column:1;grid-row:2;color:var(--mu);font-size:12px;margin-top:3px;text-align:left}
+  td.name{text-align:left}
+  td[data-c="chgPct"]{grid-column:2;grid-row:1/3;font-size:14px}
+  td[data-c="yield"]{grid-column:3;grid-row:1/3;font-size:16px}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:none}
+  tr.open{background:var(--hl)}
+  tr.open td.det{display:grid;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:10px;padding:10px 0 2px;border-top:1px dashed var(--bd);text-align:left;white-space:normal}
+  td.det div{font-size:13px}
+  td.det span.k{display:block;color:var(--mu);font-size:11px}
+  /* 列表裡的置頂基金：金色左邊框 */
+  tr.pin{background:var(--pin);box-shadow:inset 3px 0 0 var(--warn);padding-left:10px}
+  tr.pin td:first-child{box-shadow:none}
+  tr.hdr{padding:6px 4px}
+  /* 窄螢幕置頂表格：縮小間距、日期只顯示月/日 */
+  .ptab,.ptab thead,.ptab tbody{display:table-row-group}
+  .ptab{display:table;width:100%}
+  .ptab tr{display:table-row;padding:0;border:0}
+  .ptab th,.ptab td{display:table-cell;padding:4px 6px;font-size:12px;border-bottom:1px solid #2a2410;background:var(--pin)!important}
+  .ptab th{background:#211b09!important;color:#c9a64a}
+  .ptab .dl{display:none}.ptab .ds{display:inline}
+  tr.grp{display:block;padding:0;border:0}
+  tr.grp td{display:block;padding:16px 4px 6px}
+  tr td.empty{display:block;grid-column:1/-1}
+}
+@media (max-width:480px){.ptab .hc{display:none!important}}
+</style>
+</head>
+<body>
+<div class="top-wrap">
+<div class="top">
+  <h1>美元月配基金</h1>
+  <div class="meta" id="meta"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜尋基金名稱、代碼…">
+    <select id="rr"><option value="">全部風險</option></select>
+    <select id="sort" aria-label="排序"></select>
+    <span class="cnt" id="cnt"></span>
+  </div>
+</div>
+<div class="sticky" id="pins"><div class="in"><div class="sec pinsec pt" id="pinT"></div><div class="strip" id="strip"></div><div class="row2"><div class="sec" id="listT"></div><div class="tabs" id="tabs"></div></div><table><colgroup class="cg"></colgroup><thead id="th"></thead></table></div></div>
+</div>
+<div class="scroller" id="scroller">
+<div class="list" id="wrap"><table><colgroup class="cg"></colgroup><tbody id="tb"></tbody></table></div>
+<footer><details><summary><b>僅供參考，不構成投資建議</b>・資料來源與說明</summary>
+  資料來源：鉅亨買基金「基金搜尋」（anuefund.com，Lipper／投信投顧公會），依上方條件篩選。淨值與漲跌為原幣計價，以集保公告為準。
+  配息率為鉅亨提供的年化配息率；<b>配息可能來自本金</b>，配息率不等於報酬率，過去績效不代表未來。
+</details></footer>
+</div>
+<!-- 加時間參數，避免瀏覽器用到舊的資料快取 -->
+<script>document.write('<script src="data/anue_funds.js?t='+Date.now()+'"><\/script>')</script>
+<script>
+const D = window.ANUE_FUNDS || {funds: []};
+// 置頂（常看）的基金代碼：在 scripts/fetch_anue.py 的 PINNED 設定
+const PINNED = D.pinned || [];
+const BRANDS = ['摩根士丹利','富蘭克林坦伯頓','安聯','貝萊德','摩根','高盛','聯博','野村'];
+const ALIAS = {'富蘭克林':'富蘭克林坦伯頓','富坦':'富蘭克林坦伯頓','大摩':'摩根士丹利','JPM':'摩根'};
+D.funds.forEach(r=>{
+  const m = r.name.match(/^[(（]([^)）]*)[)）]\s*/);   // 例：(未核備)、(已撤銷核備)
+  r.note = m ? m[1] : '';
+  const n = m ? r.name.slice(m[0].length) : r.name;
+  r.comp = BRANDS.find(b=>n.startsWith(b))
+        || Object.entries(ALIAS).find(([k])=>n.startsWith(k))?.[1] || '其他';
+  r.rrN = +String(r.risk).replace(/\D/g,'') || null;
+});
+const fx = (v,d) => v==null ? '—' : v.toFixed(d);
+const sign = (v,d,suf='') => v==null ? '—' : `<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v.toFixed(d)}${suf}</span>`;
+const rrTag = r => r.risk?`<span class="rr rr${r.rrN}">${esc(r.risk)}</span>`:'—';
+const COLS = [
+  {k:'name', t:'基金名稱', l:1},
+  {k:'ccy', t:'幣別', l:1, w:56},
+  {k:'navDate', t:'日期', l:1, w:96},
+  {k:'nav', t:'淨值', w:88, f:r=>fx(r.nav,4)},
+  {k:'chg', t:'日漲跌', w:84, f:r=>sign(r.chg,4)},
+  {k:'chgPct', t:'日漲跌幅', w:88, f:r=>sign(r.chgPct,2,'%')},
+  {k:'rrN', t:'風險等級', l:1, w:78, f:rrTag},
+  {k:'freq', t:'配息頻率', l:1, w:78},
+  {k:'exDate', t:'最近除息日', l:1, w:100},
+  {k:'yield', t:'配息率', w:80, f:r=>r.yield==null?'—':`<span class="yl">${r.yield.toFixed(2)}%</span>`},
+];
+const TEXT = ['name','ccy','freq','comp'];
+let sortK='yield', sortAsc=false;
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function cell(c,r){
+  if(c.k==='name') return `${PINNED.includes(r.id)?'<span class="star">★</span>':''}${esc(r.name)}${(r.note||r.extra)?`<div class="sm warn">${[r.note,r.extra?'不在篩選條件內':''].filter(Boolean).map(esc).join('・')}</div>`:''}`;
+  return c.f ? c.f(r) : esc(r[c.k]||'—');
+}
+// 手機用：名稱下方的一行摘要，以及點開後的完整欄位
+const metaCell = r => `<td class="meta">淨值 ${fx(r.nav,4)}・${rrTag(r)}・除息 ${esc((r.exDate||'—').slice(5))}</td>`;
+const detCell = r => `<td class="det">${COLS.filter(c=>c.k!=='name').map(c=>`<div><span class="k">${c.t}</span>${cell(c,r)}</div>`).join('')}</td>`;
+
+// 公司順序：照篩選條件的品牌順序，其他排最後
+const COMP_ORDER = (D.filters?.FundComp || BRANDS).concat('其他');
+const compRank = c => {const i=COMP_ORDER.indexOf(c); return i<0?COMP_ORDER.length-1:i;};
+let curComp = COMP_ORDER[0];
+// 置頂區收合狀態（記在這台瀏覽器）
+let pinsOff=false; try{pinsOff=localStorage.getItem('pinsOff')==='1'}catch(e){}
+function rows(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const rr=document.getElementById('rr').value;
+  return D.funds
+    .filter(r=>!q||[r.name,r.id,r.comp].join(' ').toLowerCase().includes(q))
+    .filter(r=>!rr||r.risk===rr)
+    .sort((a,b)=>{
+      let x=a[sortK], y=b[sortK];
+      if(x==null||x==='') return 1; if(y==null||y==='') return -1;
+      const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;
+      return sortAsc?c:-c;
+    });
+}
+const tr = (r,cls) => `<tr data-id="${esc(r.id)}"${cls?` class="${cls}"`:''}>`+COLS.map(c=>
+  `<td class="${c.l?'l':''} ${c.k==='name'?'name':''}" data-c="${c.k}">${cell(c,r)}</td>`).join('')
+  + metaCell(r) + detCell(r) + '</tr>';
+function render(){
+  const rs=rows();
+  // 置頂卡片：同公司排在一起，公司內依置頂清單順序（不受搜尋／篩選影響，永遠顯示）
+  const pins=D.funds.filter(r=>PINNED.includes(r.id))
+    .sort((a,b)=>compRank(a.comp)-compRank(b.comp)||PINNED.indexOf(a.id)-PINNED.indexOf(b.id));
+  document.getElementById('pinT').innerHTML = pins.length ? `★ 常看（置頂）<span>${pins.length} 檔</span><span class="tg">${pinsOff?'展開 ▾':'收合 ▴'}</span>` : '';
+  document.getElementById('strip').classList.toggle('off', pinsOff);
+  // 置頂：橫向表格，每檔一行，有自己的表頭
+  document.getElementById('strip').innerHTML = `<table class="ptab"><thead><tr>`+
+    `<th class="l">基金名稱</th><th>淨值</th><th class="hc">漲跌幅</th><th>日期</th><th>配息金額</th><th>配息率</th></tr></thead><tbody>`+
+    pins.map(r=>`<tr title="${esc(r.name)}"><td class="l pn">${esc(r.name)}</td>`+
+      `<td>${fx(r.nav,4)}</td><td class="hc">${sign(r.chgPct,2,'%')}</td>`+
+      `<td><span class="dl">${esc(r.navDate||'—')}</span><span class="ds">${esc((r.navDate||'—').slice(5))}</span></td>`+
+      `<td>${r.divAmt==null?'—':r.divAmt}</td>`+
+      `<td><b>${r.yield==null?'—':r.yield.toFixed(2)+'%'}</b></td></tr>`).join('')+`</tbody></table>`;
+  document.getElementById('th').innerHTML='<tr class="hdr">'+COLS.map(c=>
+    `<th class="${c.l?'l':''} ${c.k===sortK?'on':''}" data-k="${c.k}" data-arrow="${sortAsc?'▲':'▼'}">${c.t}</th>`).join('')+'</tr>';
+  // 其他基金（不含置頂）：用投信公司分頁切換
+  const rest=rs.filter(r=>!PINNED.includes(r.id));
+  const cnt={}; rest.forEach(r=>cnt[r.comp]=(cnt[r.comp]||0)+1);
+  const comps=COMP_ORDER.filter(c=>c!=='其他'||cnt[c]);
+  if(!cnt[curComp]) curComp = comps.find(c=>cnt[c]) || curComp;   // 目前分頁沒有結果時，跳到有結果的第一家
+  document.getElementById('tabs').innerHTML = comps.map(c=>
+    `<button class="tab ${c===curComp?'on':''}" data-c="${esc(c)}" ${cnt[c]?'':'disabled'}>${esc(c)}<span>${cnt[c]||0}</span></button>`).join('');
+  const list=rest.filter(r=>r.comp===curComp);
+  document.getElementById('listT').innerHTML = `其他基金<span>${rest.length}</span>`;
+  document.getElementById('tb').innerHTML = list.length ? list.map(r=>tr(r,'')).join('')
+    : `<tr><td class="empty" colspan="${COLS.length}">沒有符合的基金</td></tr>`;
+  document.getElementById('cnt').textContent=`共 ${rs.length} 檔`;
+  document.getElementById('sort').value = sortK+'|'+(sortAsc?1:0);
+  document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(k===sortK) sortAsc=!sortAsc; else {sortK=k; sortAsc=TEXT.includes(k);}
+    render();
+  });
+}
+// 手機：點一下展開／收合完整欄位（置頂列點開時暫時顯示在列表中）
+document.getElementById('tb').addEventListener('click',e=>{
+  const row=e.target.closest('tr[data-id]');
+  if(row && matchMedia('(max-width:860px)').matches) row.classList.toggle('open');
+});
+const SORTS=[['yield',0,'配息率 高→低'],['yield',1,'配息率 低→高'],['chgPct',0,'日漲跌幅 高→低'],['chgPct',1,'日漲跌幅 低→高'],
+  ['exDate',0,'最近除息日 新→舊'],['rrN',1,'風險 低→高'],['rrN',0,'風險 高→低'],['nav',0,'淨值 高→低'],['name',1,'名稱']];
+document.getElementById('sort').innerHTML = SORTS.map(([k,a,t])=>`<option value="${k}|${a}">排序：${t}</option>`).join('');
+document.getElementById('sort').addEventListener('input',e=>{const [k,a]=e.target.value.split('|'); sortK=k; sortAsc=a==='1'; render();});
+// 回到列表開頭（置頂區剛好黏住的位置）
+document.getElementById('pinT').addEventListener('click',()=>{
+  pinsOff=!pinsOff; try{localStorage.setItem('pinsOff',pinsOff?'1':'0')}catch(e){}
+  render();
+});
+const toTop=()=>{document.getElementById('scroller').scrollTop=0;};
+['q','rr'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{render(); toTop();}));
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('.tab'); if(!b||b.disabled) return;
+  curComp=b.dataset.c; render(); toTop();
+  document.querySelector('.tab.on')?.scrollIntoView({inline:'nearest',block:'nearest'});
+});
+document.getElementById('rr').insertAdjacentHTML('beforeend',
+  [...new Set(D.funds.map(r=>r.risk).filter(Boolean))].sort().map(v=>`<option>${esc(v)}</option>`).join(''));
+const F = D.filters || {};
+document.getElementById('meta').textContent = D.funds.length
+  ? `共 ${D.funds.length} 檔・淨值日 ${D.funds[0].navDate}・資料更新 ${D.updated}`
+  : '找不到 data/anue_funds.js，請先執行 python scripts/fetch_anue.py';
+// 兩個表格用同樣的欄寬，上下對齊
+document.querySelectorAll('colgroup.cg').forEach(cg=>cg.innerHTML=COLS.map(c=>`<col${c.w?` style="width:${c.w}px"`:''}>`).join(''));
+render();
+</script>
+</body>
+</html>
